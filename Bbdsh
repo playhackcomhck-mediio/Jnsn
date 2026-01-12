@@ -1,0 +1,106 @@
+local ScreenGui = Instance.new("ScreenGui")
+local MainFrame = Instance.new("Frame")
+local Title = Instance.new("TextButton")
+local MinimizeBtn = Instance.new("TextButton")
+local ContentFrame = Instance.new("Frame")
+local KillBtn = Instance.new("TextButton")
+
+ScreenGui.Parent = game.CoreGui
+ScreenGui.Name = "WanScriptV2"
+
+-- 1. Ana Çerçeve
+MainFrame.Name = "MainFrame"
+MainFrame.Parent = ScreenGui
+MainFrame.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
+MainFrame.Position = UDim2.new(0.4, 0, 0.4, 0)
+MainFrame.Size = UDim2.new(0, 200, 0, 150)
+MainFrame.Active = true
+MainFrame.Draggable = true
+
+-- 2. Renkli WanScript Başlığı
+Title.Parent = MainFrame
+Title.Size = UDim2.new(1, -30, 0, 40)
+Title.Text = "WanScript"
+Title.TextSize = 22
+Title.Font = Enum.Font.GothamBold
+Title.BackgroundTransparency = 1
+
+spawn(function()
+    while task.wait() do
+        local hue = tick() % 5 / 5
+        Title.TextColor3 = Color3.fromHSV(hue, 1, 1)
+    end
+end)
+
+-- 3. Kapatma/Küçültme (Eksi)
+MinimizeBtn.Parent = MainFrame
+MinimizeBtn.Size = UDim2.new(0, 30, 0, 30)
+MinimizeBtn.Position = UDim2.new(1, -35, 0, 5)
+MinimizeBtn.Text = "-"
+MinimizeBtn.TextColor3 = Color3.new(1, 1, 1)
+MinimizeBtn.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+
+ContentFrame.Parent = MainFrame
+ContentFrame.Size = UDim2.new(1, 0, 1, -40)
+ContentFrame.Position = UDim2.new(0, 0, 0, 40)
+ContentFrame.BackgroundTransparency = 1
+
+-- 4. Otomatik Öldürme & Vurma Butonu
+local autoKill = false
+KillBtn.Parent = ContentFrame
+KillBtn.Size = UDim2.new(0, 180, 0, 50)
+KillBtn.Position = UDim2.new(0, 10, 0, 20)
+KillBtn.Text = "Otomatik Vur: KAPALI"
+KillBtn.BackgroundColor3 = Color3.fromRGB(150, 0, 0)
+KillBtn.TextColor3 = Color3.new(1, 1, 1)
+
+-- Küçültme Mantığı
+local isOpen = true
+local function toggleMenu()
+    isOpen = not isOpen
+    ContentFrame.Visible = isOpen
+    MinimizeBtn.Visible = isOpen
+    MainFrame:TweenSize(isOpen and UDim2.new(0, 200, 0, 150) or UDim2.new(0, 200, 0, 40), "Out", "Quint", 0.3)
+end
+
+MinimizeBtn.MouseButton1Click:Connect(toggleMenu)
+Title.MouseButton1Click:Connect(function() if not isOpen then toggleMenu() end end)
+
+-- OTOMATİK VURMA VE ÖLDÜRME DÖNGÜSÜ
+KillBtn.MouseButton1Click:Connect(function()
+    autoKill = not autoKill
+    KillBtn.Text = autoKill and "Otomatik Vur: AÇIK" or "Otomatik Vur: KAPALI"
+    KillBtn.BackgroundColor3 = autoKill and Color3.fromRGB(0, 150, 0) or Color3.fromRGB(150, 0, 0)
+end)
+
+spawn(function()
+    while task.wait(0.1) do -- Hızlı tarama
+        if autoKill then
+            local lp = game.Players.LocalPlayer
+            local character = lp.Character
+            if character then
+                -- Elindeki silahı bul (Bıçak veya Silah)
+                local tool = character:FindFirstChildOfClass("Tool")
+                
+                for _, player in pairs(game.Players:GetPlayers()) do
+                    if player ~= lp and player.Character and player.Character:FindFirstChild("HumanoidRootPart") then
+                        local targetHrp = player.Character.HumanoidRootPart
+                        local dist = (character.HumanoidRootPart.Position - targetHrp.Position).Magnitude
+                        
+                        if dist < 20 then -- Eğer rakip yakındaysa
+                            if tool then
+                                -- Silahı ateşle/Bıçağı salla (Activate komutu)
+                                tool:Activate() 
+                                
+                                -- Bazı oyunlarda RemoteEvent gerekir, bu genel bir tetikleyicidir:
+                                if tool:FindFirstChild("Attack") then
+                                    tool.Attack:FireServer(player.Character.Humanoid)
+                                end
+                            end
+                        end
+                    end
+                end
+            end
+        end
+    end
+end)
